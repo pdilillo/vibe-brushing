@@ -43,10 +43,10 @@ export function Collection({
   const unlockedSeries = getUnlockedSeries(Array.from(capturedIds));
   
   const seriesCreatures = getCreaturesBySeries(activeSeries);
-  const mythicCreature = ALL_CREATURES.find(c => c.rarity === 'mythic');
+  const mythicCreatures = ALL_CREATURES.filter(c => c.rarity === 'mythic');
   
   const groupedCreatures = {
-    mythic: activeSeries === 1 && mythicCreature ? [mythicCreature] : [],
+    mythic: activeSeries === 1 ? mythicCreatures : [],
     legendary: seriesCreatures.filter(c => c.rarity === 'legendary'),
     rare: seriesCreatures.filter(c => c.rarity === 'rare'),
     common: seriesCreatures.filter(c => c.rarity === 'common')

@@ -2706,18 +2706,22 @@ export function getRandomCreatureForScore(
     creatures.filter(c => unlockedSeries.includes(c.series));
   
   const nonMythicCreatures = ALL_CREATURES.filter(c => c.rarity !== 'mythic');
-  const mythicCreature = ALL_CREATURES.find(c => c.rarity === 'mythic');
-  
-  const allSeriesComplete = isSeriesComplete(1, capturedIds) && 
-                            isSeriesComplete(2, capturedIds) && 
-                            isSeriesComplete(3, capturedIds) &&
-                            isSeriesComplete(4, capturedIds) &&
-                            isSeriesComplete(5, capturedIds) &&
-                            isSeriesComplete(6, capturedIds);
-  const mythicAlreadyCaptured = mythicCreature && capturedIds.includes(mythicCreature.id);
-  
-  if (allSeriesComplete && !mythicAlreadyCaptured && score >= 95 && mythicCreature) {
-    return mythicCreature;
+
+  // Series completion ignores mythics. Once every series creature is caught, the
+  // remaining mythics are the encounter — both of them, in any region. The brushing
+  // session asks with a fixed score of 85, so a 95 score gate never opened and the
+  // old single-mythic lookup hid Foliape after Binsters. Catch odds still use the
+  // finished brush score in getCaptureRate.
+  const allSeriesComplete = ([1, 2, 3, 4, 5, 6] as CreatureSeries[]).every(series =>
+    isSeriesComplete(series, capturedIds)
+  );
+  if (allSeriesComplete) {
+    const remainingMythics = ALL_CREATURES.filter(
+      c => c.rarity === 'mythic' && !capturedIds.includes(c.id)
+    );
+    if (remainingMythics.length > 0) {
+      return remainingMythics[Math.floor(Math.random() * remainingMythics.length)];
+    }
   }
   
   const availableCreatures = filterBySeries(filterByRegion(nonMythicCreatures));
