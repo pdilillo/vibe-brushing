@@ -2,6 +2,7 @@ import type { Creature, Region, CreatureSeries } from '../types';
 import { SERIES_4_CREATURES } from './series4Creatures';
 import { SERIES_5_CREATURES } from './series5Creatures';
 import { SERIES_6_CREATURES } from './series6Creatures';
+import { MYTHIC_CUMULONOX, SERIES_7_CREATURES } from './series7Creatures';
 
 export function getElementType(region: Region | 'all'): string {
   const mapping: Record<Region | 'all', string> = {
@@ -2625,7 +2626,7 @@ const MYTHIC_FOLIAPE: Creature = {
   requiresAllCreatures: true,
 };
 
-const MYTHIC_CREATURES: Creature[] = [MYTHIC_BINSTERS, MYTHIC_FOLIAPE];
+const MYTHIC_CREATURES: Creature[] = [MYTHIC_BINSTERS, MYTHIC_FOLIAPE, MYTHIC_CUMULONOX];
 
 // Combined list of all creatures
 export const ALL_CREATURES: Creature[] = [
@@ -2635,8 +2636,12 @@ export const ALL_CREATURES: Creature[] = [
   ...SERIES_4_CREATURES,
   ...SERIES_5_CREATURES,
   ...SERIES_6_CREATURES,
+  ...SERIES_7_CREATURES,
   ...MYTHIC_CREATURES,
 ];
+
+/** Series unlock from the original collection through Sky High. */
+export const CREATURE_SERIES_ORDER: CreatureSeries[] = [1, 2, 3, 4, 5, 6, 7];
 
 // Helper functions
 export function getCreaturesBySeries(series: CreatureSeries): Creature[] {
@@ -2653,29 +2658,22 @@ export function isSeriesComplete(series: CreatureSeries, capturedIds: string[]):
 }
 
 export function getUnlockedSeries(capturedIds: string[]): CreatureSeries[] {
-  const unlockedSeries: CreatureSeries[] = [1];
-  
-  if (isSeriesComplete(1, capturedIds)) {
-    unlockedSeries.push(2);
-  }
-  
-  if (isSeriesComplete(2, capturedIds)) {
-    unlockedSeries.push(3);
+  const unlockedSeries: CreatureSeries[] = [];
+
+  for (const series of CREATURE_SERIES_ORDER) {
+    if (series !== 1) {
+      const previous = (series - 1) as CreatureSeries;
+      if (!isSeriesComplete(previous, capturedIds)) break;
+    }
+    unlockedSeries.push(series);
   }
 
-  if (isSeriesComplete(3, capturedIds)) {
-    unlockedSeries.push(4);
-  }
-
-  if (isSeriesComplete(4, capturedIds)) {
-    unlockedSeries.push(5);
-  }
-
-  if (isSeriesComplete(5, capturedIds)) {
-    unlockedSeries.push(6);
-  }
-  
   return unlockedSeries;
+}
+
+/** True once every creature except appearsLast mythics has been caught. */
+export function areNonFinaleCreaturesCaught(capturedIds: string[]): boolean {
+  return ALL_CREATURES.every(c => c.appearsLast || capturedIds.includes(c.id));
 }
 
 export function getCreaturesByRegion(region: Region): Creature[] {
@@ -2708,19 +2706,21 @@ export function getRandomCreatureForScore(
   const nonMythicCreatures = ALL_CREATURES.filter(c => c.rarity !== 'mythic');
 
   // Series completion ignores mythics. Once every series creature is caught, the
-  // remaining mythics are the encounter — both of them, in any region. The brushing
-  // session asks with a fixed score of 85, so a 95 score gate never opened and the
-  // old single-mythic lookup hid Foliape after Binsters. Catch odds still use the
+  // remaining mythics are the encounter, in any region. appearsLast mythics (Cumulonox)
+  // wait until every other creature, including earlier mythics, is already caught.
+  // The brushing session asks with a fixed score of 85, so catch odds still use the
   // finished brush score in getCaptureRate.
-  const allSeriesComplete = ([1, 2, 3, 4, 5, 6] as CreatureSeries[]).every(series =>
+  const allSeriesComplete = CREATURE_SERIES_ORDER.every(series =>
     isSeriesComplete(series, capturedIds)
   );
   if (allSeriesComplete) {
     const remainingMythics = ALL_CREATURES.filter(
       c => c.rarity === 'mythic' && !capturedIds.includes(c.id)
     );
-    if (remainingMythics.length > 0) {
-      return remainingMythics[Math.floor(Math.random() * remainingMythics.length)];
+    const earlierMythics = remainingMythics.filter(c => !c.appearsLast);
+    const pool = earlierMythics.length > 0 ? earlierMythics : remainingMythics.filter(c => c.appearsLast);
+    if (pool.length > 0) {
+      return pool[Math.floor(Math.random() * pool.length)];
     }
   }
   

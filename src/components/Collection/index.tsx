@@ -4,7 +4,7 @@ import {
   getStreakStorySlotsSorted,
   STREAK_STORY_POOL
 } from '../../data/streakCreatureStories';
-import { ALL_CREATURES, getElementType, getCreaturesBySeries, isSeriesComplete, getUnlockedSeries } from '../../data/creatures';
+import { ALL_CREATURES, CREATURE_SERIES_ORDER, areNonFinaleCreaturesCaught, getElementType, getCreaturesBySeries, isSeriesComplete, getUnlockedSeries } from '../../data/creatures';
 import { CreatureArt } from '../CreatureArt';
 import type { UserProgress, Creature, CapturedCreature, CreatureSeries } from '../../types';
 
@@ -22,6 +22,7 @@ const SERIES_INFO: Record<CreatureSeries, { name: string; subtitle: string; icon
   4: { name: 'Series 4', subtitle: 'Iron Tide Protocol', icon: '🎣', color: 'from-slate-700 to-cyan-700' },
   5: { name: 'Series 5', subtitle: 'Venom Eden', icon: '☣️', color: 'from-lime-600 to-purple-700' },
   6: { name: 'Series 6', subtitle: 'Starfall Genesis', icon: '🌌', color: 'from-indigo-900 to-violet-500' },
+  7: { name: 'Series 7', subtitle: 'Sky High', icon: '🪁', color: 'from-sky-400 to-fuchsia-600' },
 };
 
 export function Collection({
@@ -43,7 +44,12 @@ export function Collection({
   const unlockedSeries = getUnlockedSeries(Array.from(capturedIds));
   
   const seriesCreatures = getCreaturesBySeries(activeSeries);
-  const mythicCreatures = ALL_CREATURES.filter(c => c.rarity === 'mythic');
+  const mythicCreatures = ALL_CREATURES.filter(c => c.rarity === 'mythic' && !c.appearsLast);
+  const finaleVisible = areNonFinaleCreaturesCaught(Array.from(capturedIds));
+  const finaleMythics = ALL_CREATURES.filter(
+    c => c.appearsLast && c.series === activeSeries && (finaleVisible || capturedIds.has(c.id))
+  );
+  const roster = ALL_CREATURES.filter(c => !c.appearsLast || finaleVisible || capturedIds.has(c.id));
   
   const groupedCreatures = {
     mythic: activeSeries === 1 ? mythicCreatures : [],
@@ -53,8 +59,8 @@ export function Collection({
   };
 
   const seriesCapturedCount = seriesCreatures.filter(c => capturedIds.has(c.id)).length;
-  const totalCaptured = Array.from(capturedIds).length;
-  const totalCreatures = ALL_CREATURES.length;
+  const totalCaptured = roster.filter(c => capturedIds.has(c.id)).length;
+  const totalCreatures = roster.length;
 
   const handleCreatureClick = (creature: Creature) => {
     if (capturedIds.has(creature.id)) {
@@ -94,8 +100,8 @@ export function Collection({
         </div>
       </div>
 
-      <div className="flex gap-2 px-4 pt-3 pb-2 bg-purple-900/30">
-        {([1, 2, 3, 4, 5, 6] as CreatureSeries[]).map(series => {
+      <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 px-3 pt-3 pb-2 bg-purple-900/30">
+        {CREATURE_SERIES_ORDER.map(series => {
           const info = SERIES_INFO[series];
           const isLocked = isSeriesLocked(series);
           const isActive = activeSeries === series;
@@ -108,7 +114,7 @@ export function Collection({
               key={series}
               onClick={() => !isLocked && setActiveSeries(series)}
               disabled={isLocked}
-              className={`flex-1 py-2 px-3 rounded-xl transition-all relative overflow-hidden ${
+              className={`min-w-0 py-2 px-1 rounded-xl transition-all relative overflow-hidden ${
                 isActive
                   ? `bg-gradient-to-r ${info.color} text-white shadow-lg`
                   : isLocked
@@ -118,7 +124,7 @@ export function Collection({
             >
               <div className="flex flex-col items-center gap-0.5">
                 <span className="text-lg">{isLocked ? '🔒' : info.icon}</span>
-                <span className="text-xs font-bold">{info.name}</span>
+                <span className="text-[10px] font-bold leading-tight">{info.name}</span>
                 {!isLocked && (
                   <span className="text-[10px] opacity-75">
                     {seriesCaught}/{seriesCount}
@@ -232,6 +238,16 @@ export function Collection({
           color="gray"
           onCreatureClick={handleCreatureClick}
         />
+
+        {finaleMythics.length > 0 && (
+          <CreatureSection
+            title="🐉 Mythic"
+            creatures={finaleMythics}
+            capturedIds={capturedIds}
+            color="rainbow"
+            onCreatureClick={handleCreatureClick}
+          />
+        )}
       </div>
       
       <div className="p-4 bg-purple-900/50">
