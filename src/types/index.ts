@@ -28,7 +28,7 @@ export interface RegionData {
   particles: string[];
 }
 
-export type CreatureSeries = 1 | 2 | 3 | 4 | 5 | 6;
+export type CreatureSeries = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export interface Creature {
   id: string;
@@ -42,6 +42,8 @@ export interface Creature {
   weight: number;
   series: CreatureSeries;
   requiresAllCreatures?: boolean;
+  /** Mythic that stays hidden until every other creature has been caught. */
+  appearsLast?: boolean;
 }
 
 export interface CapturedCreature extends Creature {
